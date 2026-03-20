@@ -1,0 +1,32 @@
+[
+  {
+    "id": "gsm8k-mini-1",
+    "task": "math",
+    "prompt": "A library has 84 books. 27 are checked out and then 9 are returned. How many are checked out now? Answer with only the number.",
+    "answer": "18"
+  },
+  {
+    "id": "gsm8k-mini-2",
+    "task": "math",
+    "prompt": "A runner jogs 3 miles on Monday and 5 miles on Tuesday. If she wants to reach 12 miles total this week, how many miles are left? Answer with only the number.",
+    "answer": "4"
+  },
+  {
+    "id": "reasoning-mini-1",
+    "task": "reasoning",
+    "prompt": "All tulips are flowers. Some flowers fade quickly. Can we conclude that some tulips fade quickly? Reply yes or no.",
+    "answer": "no"
+  },
+  {
+    "id": "code-mini-1",
+    "task": "coding",
+    "prompt": "Python: Write a one-line expression that returns the square of x. Keep it very short.",
+    "answer": "x*x"
+  },
+  {
+    "id": "qa-mini-1",
+    "task": "qa",
+    "prompt": "What is the chemical symbol for sodium? Answer with the symbol only.",
+    "answer": "Na"
+  }
+]

@@ -1,0 +1,86 @@
+name: slm-agent-efficiency-sweep
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        model_size: ["1b", "3b", "7b"]
+        variant: ["baseline", "quantized", "speculative", "moe_router"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch transformers accelerate bitsandbytes pandas tabulate scikit-learn sentencepiece huggingface_hub
+
+
+      - name: Verify model IDs (real/public)
+        run: |
+          python scripts/verify_models.py
+
+      - name: Run SLM efficiency sweep
+        env:
+          HF_HUB_ENABLE_HF_TRANSFER: 1
+        run: |
+          python scripts/slm_efficiency_sweep.py \
+            --model-size "${{ matrix.model_size }}" \
+            --variant "${{ matrix.variant }}" \
+            --tasks benchmarks/slm_tasks.json \
+            --out-dir results
+
+      - name: Upload sweep artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slm-sweep-${{ matrix.model_size }}-${{ matrix.variant }}
+          path: |
+            results/slm_sweep_${{ matrix.model_size }}_${{ matrix.variant }}.csv
+            results/slm_sweep_${{ matrix.model_size }}_${{ matrix.variant }}.md
+            results/slm_sweep_${{ matrix.model_size }}_${{ matrix.variant }}_meta.json
+            results/model_verification.json
+
+  summarize:
+    needs: sweep
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: collected
+
+      - name: Build reproducibility note
+        run: |
+          {
+            echo "# SLM Agents in CI — Reproducibility Note"
+            echo
+            echo "Generated on $(date -u '+%Y-%m-%dT%H:%M:%SZ')."
+            echo
+            find collected -name '*.md' -type f | sort | while read -r file; do
+              echo
+              echo "---"
+              echo
+              cat "$file"
+            done
+          } > SLM_AGENTS_IN_CI_NOTE.md
+
+      - name: Upload reproducibility note
+        uses: actions/upload-artifact@v4
+        with:
+          name: slm-agents-in-ci-note
+          path: SLM_AGENTS_IN_CI_NOTE.md
